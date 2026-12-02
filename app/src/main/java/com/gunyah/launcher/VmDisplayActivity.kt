@@ -2784,7 +2784,8 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 (k.action == "win" && kbWinArmed) ||
                 shiftActive
             text = if (isIcon) "" else shownLabel
-            setTextColor((if (isAction || modActive) KB_TEXT_ACCENT else KB_TEXT).toInt())
+            // 粘滞未激活 -> 和普通键同色；激活 -> 白字 + 高亮底
+            setTextColor((if (modActive) 0xFFFFFFFF.toInt() else KB_TEXT).toInt())
             gravity = Gravity.CENTER
             // F1-F9 与 F10-F12 统一字号（否则 3 字符的 F10-12 会明显小一号）
             val isFnKey = shownLabel.length in 2..3 && shownLabel[0] == 'F' && shownLabel.drop(1).all { it.isDigit() }
@@ -2794,7 +2795,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 else -> 16f
             }
             isAllCaps = false
-            background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, isAction || modActive)
+            background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, modActive)
             layoutParams = LinearLayout.LayoutParams(
                 0, (34 * resources.displayMetrics.density).roundToInt(), k.weight
             ).apply { setMargins((2 * resources.displayMetrics.density).roundToInt(), 0,
