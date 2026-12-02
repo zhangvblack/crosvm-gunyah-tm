@@ -2048,6 +2048,19 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         )
     }
 
+    /** 「方向」键弹出的方向键行 */
+    private val arrowRows: List<List<KbKey>> by lazy {
+        val K = KeyCodeMapper
+        listOf(
+            listOf(
+                KbKey("←", K.KEY_LEFT, 1f),
+                KbKey("↑", K.KEY_UP, 1f),
+                KbKey("↓", K.KEY_DOWN, 1f),
+                KbKey("→", K.KEY_RIGHT, 1f),
+            ),
+        )
+    }
+
     /** Ex 展开面板第 1 页：只放主键盘没有的键（F 键 / 导航 / 截屏） */
     private val navRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
@@ -2117,9 +2130,11 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("CTRL", 0, 1.2f, action = "ctrl"),
                 KbKey("⊞", 0, 1.0f, action = "win"),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
-                KbKey("空格", K.KEY_SPACE, 2.4f),
+                KbKey("空格", K.KEY_SPACE, 2.2f),
                 KbKey("Ex", 0, 1.1f, action = "extra_sym"),
-                KbKey("", 0, 2.4f, action = "arrows_block"),
+                KbKey("CTRL", 0, 1.1f, action = "ctrl"),
+                KbKey("ALT", 0, 1.1f, action = "alt"),
+                KbKey("方向", 0, 1.2f, action = "arrows_popup"),
             ),
         )
     }
@@ -2206,8 +2221,9 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         1 -> numPadRows
         3 -> funcRows
         else -> when (kbExtraMode) {
-            1 -> symRows + letterRows   // 第 1 次：缺失符号（数字上那些）
-            2 -> navRows + letterRows   // 第 2 次：F 键 / 导航
+            1 -> symRows + letterRows    // Ex：缺失符号（数字上那些）
+            2 -> navRows + letterRows    // F 键 / 导航
+            3 -> arrowRows + letterRows  // 方向键
             else -> letterRows
         }
     }
@@ -2866,6 +2882,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 rebuildKeyRows()
             }
             "extra_sym" -> { kbExtraMode = if (kbExtraMode == 1) 0 else 1; rebuildKeyRows() }
+            "arrows_popup" -> { kbExtraMode = if (kbExtraMode == 3) 0 else 3; rebuildKeyRows() }
             "ctrl" -> { kbCtrlArmed = !kbCtrlArmed; rebuildKeyRows() }
             "alt" -> { kbAltArmed = !kbAltArmed; rebuildKeyRows() }
             "win" -> { kbWinArmed = !kbWinArmed; rebuildKeyRows() }
