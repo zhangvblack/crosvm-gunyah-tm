@@ -2025,85 +2025,32 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         rebuildKeyRows()
     }
 
-    /** 主键页：字母 + 修饰键 + 方向键，一页搞定。 */
-    private val letterRows: List<List<KbKey>> by lazy {
-        val K = KeyCodeMapper
-        listOf(
-            // 第 1 行：数字行（PC 键盘顶部）
-            kbLetters("1234567890", K.KEY_1) +
-                listOf(KbKey("⌫", K.KEY_BACKSPACE, 1.5f)),
-            // 第 2 行：Tab + 字母
-            listOf(KbKey("Tab", K.KEY_TAB, 1.4f)) +
-                kbLetters("qwertyuiop", K.KEY_Q),
-            // 第 3 行：CapsLock + 字母 + 回车
-            listOf(KbKey("Caps", K.KEY_CAPSLOCK, 1.5f)) +
-                kbLetters("asdfghjkl", K.KEY_A) +
-                listOf(KbKey("↵", K.KEY_ENTER, 1.5f)),
-            // 第 4 行：Shift + 字母 + 标点 + Shift
-            listOf(KbKey("⇧", 0, 1.4f, action = "shift")) +
-                kbLetters("zxcvbnm", K.KEY_Z) +
-                listOf(
-                    KbKey(",", K.KEY_COMMA),
-                    KbKey(".", K.KEY_DOT),
-                    KbKey("/", K.KEY_SLASH),
-                    KbKey("⇧", 0, 1.4f, action = "shift"),
-                ),
-            // 第 5 行：功能键入口 + 修饰键 + 方向键
-            listOf(
-                KbKey("F1-12", 0, 1.5f, action = "page_func"),
-                KbKey("Ctrl", K.KEY_LEFTCTRL, 1.2f),
-                KbKey("⊞", K.KEY_LEFTMETA, 1.0f),
-                KbKey("Alt", K.KEY_LEFTALT, 1.1f),
-                KbKey("空格", K.KEY_SPACE, 2.0f),
-                KbKey("?123", 0, 1.3f, action = "page_num"),
-                KbKey("Esc", K.KEY_ESC, 1.2f),
-                KbKey("◀", K.KEY_LEFT), KbKey("▲", K.KEY_UP),
-                KbKey("▼", K.KEY_DOWN), KbKey("▶", K.KEY_RIGHT),
-            ),
-        )
-    }
+    /** 展开面板状态：0=无，1=导航/功能键，2=缺失符号 */
+    private var kbExtraMode = 0
 
-    /** 符号页：按 PC 键盘排布，第二行开始就是标准符号位。 */
-    private val numPadRows: List<List<KbKey>> by lazy {
+    private val symRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
         listOf(
-            kbLetters("1234567890", K.KEY_1),
             listOf(
-                KbKey("-", K.KEY_MINUS), KbKey("=", K.KEY_EQUAL),
-                KbKey("[", K.KEY_LEFTBRACE), KbKey("]", K.KEY_RIGHTBRACE),
-                KbKey("\\", K.KEY_BACKSLASH), KbKey(";", K.KEY_SEMICOLON),
-                KbKey("'", K.KEY_APOSTROPHE), KbKey(",", K.KEY_COMMA),
-                KbKey(".", K.KEY_DOT), KbKey("/", K.KEY_SLASH),
-            ),
-            listOf(
-                KbKey("`", K.KEY_GRAVE, shift = true), KbKey("~", K.KEY_GRAVE),
                 KbKey("!", K.KEY_1, shift = true), KbKey("@", K.KEY_2, shift = true),
                 KbKey("#", K.KEY_3, shift = true), KbKey("$", K.KEY_4, shift = true),
                 KbKey("%", K.KEY_5, shift = true), KbKey("^", K.KEY_6, shift = true),
-                KbKey("⌫", K.KEY_BACKSPACE, 1.4f),
-            ),
-            listOf(
                 KbKey("&", K.KEY_7, shift = true), KbKey("*", K.KEY_8, shift = true),
                 KbKey("(", K.KEY_9, shift = true), KbKey(")", K.KEY_0, shift = true),
-                KbKey("_", K.KEY_MINUS, shift = true), KbKey("+", K.KEY_EQUAL, shift = true),
-                KbKey("{", K.KEY_LEFTBRACE, shift = true), KbKey("}", K.KEY_RIGHTBRACE, shift = true),
-                KbKey("|", K.KEY_BACKSLASH, shift = true),
             ),
             listOf(
-                KbKey("abc", 0, 1.6f, action = "page_letters"),
-                KbKey("Ctrl", K.KEY_LEFTCTRL, 1.2f),
-                KbKey("Alt", K.KEY_LEFTALT, 1.1f),
-                KbKey("空格", K.KEY_SPACE, 3f),
-                KbKey("↵", K.KEY_ENTER, 1.4f),
+                KbKey("_", K.KEY_MINUS, shift = true), KbKey("+", K.KEY_EQUAL, shift = true),
+                KbKey("{", K.KEY_LEFTBRACE, shift = true), KbKey("}", K.KEY_RIGHTBRACE, shift = true),
+                KbKey("|", K.KEY_BACKSLASH, shift = true), KbKey(":", K.KEY_SEMICOLON, shift = true),
+                KbKey("\"", K.KEY_APOSTROPHE, shift = true), KbKey("<", K.KEY_COMMA, shift = true),
+                KbKey(">", K.KEY_DOT, shift = true), KbKey("?", K.KEY_SLASH, shift = true),
             ),
         )
     }
 
-    /** F 功能页：F1-F12 一屏，abc 回主键页。 */
-    private val funcRows: List<List<KbKey>> by lazy {
+    private val navRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
         listOf(
-            // 第 1 行：ESC / - HOME ↑ END PGUP（对齐 DroidVM）
             listOf(
                 KbKey("ESC", K.KEY_ESC, 1.2f),
                 KbKey("/", K.KEY_SLASH, 0.9f),
@@ -2113,7 +2060,6 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("END", K.KEY_END, 1.3f),
                 KbKey("PGUP", K.KEY_PAGEUP, 1.3f),
             ),
-            // 第 2 行：⌫ DEL INS ← ↓ → PGDN
             listOf(
                 KbKey("⌫", K.KEY_BACKSPACE, 1.2f),
                 KbKey("DEL", K.KEY_DELETE, 1.1f),
@@ -2123,28 +2069,121 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("→", K.KEY_RIGHT, 0.9f),
                 KbKey("PGDN", K.KEY_PAGEDOWN, 1.3f),
             ),
-            // 第 3 行：F1-F6 + PRTSC
-            (1..6).map { KbKey("F$it", K.KEY_F1 + it - 1) } +
-                listOf(KbKey("PRTSC", K.KEY_SYSRQ, 1.5f)),
-            // 第 4 行：F7-F12 + PAUSE + 回字母页
-            (7..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) } +
-                listOf(KbKey("PAUSE", K.KEY_PAUSE, 1.5f)),
-            // 第 5 行：修饰键 + 回到字母页
             listOf(
+                KbKey("F1", K.KEY_F1), KbKey("F2", K.KEY_F2), KbKey("F3", K.KEY_F3),
+                KbKey("F4", K.KEY_F4), KbKey("F5", K.KEY_F5), KbKey("F6", K.KEY_F6),
+                KbKey("PRTSC", K.KEY_SYSRQ, 1.5f),
+            ),
+            listOf(
+                KbKey("F7", K.KEY_F7), KbKey("F8", K.KEY_F8), KbKey("F9", K.KEY_F9),
+                KbKey("F10", K.KEY_F10), KbKey("F11", K.KEY_F11), KbKey("F12", K.KEY_F12),
+                KbKey("PAUSE", K.KEY_PAUSE, 1.5f),
+            ),
+        )
+    }
+
+    /** 主键页：完整 PC 布局（默认态，像系统键盘那样整齐）。 */
+    private val letterRows: List<List<KbKey>> by lazy {
+        val K = KeyCodeMapper
+        listOf(
+            // ` 1..0 - = ⌫
+            listOf(KbKey("`", K.KEY_GRAVE, 0.9f)) +
+                kbLetters("1234567890", K.KEY_1) +
+                listOf(
+                    KbKey("-", K.KEY_MINUS, 0.9f),
+                    KbKey("=", K.KEY_EQUAL, 0.9f),
+                    KbKey("⌫", K.KEY_BACKSPACE, 1.3f),
+                ),
+            // Tab q..p [ ] \
+            listOf(KbKey("Tab", K.KEY_TAB, 1.3f)) +
+                kbLetters("qwertyuiop", K.KEY_Q) +
+                listOf(
+                    KbKey("[", K.KEY_LEFTBRACE, 0.9f),
+                    KbKey("]", K.KEY_RIGHTBRACE, 0.9f),
+                    KbKey("\\", K.KEY_BACKSLASH, 0.9f),
+                ),
+            // Caps a..l ; ' ↵
+            listOf(KbKey("CAPS", K.KEY_CAPSLOCK, 1.5f)) +
+                kbLetters("asdfghjkl", K.KEY_A) +
+                listOf(
+                    KbKey(";", K.KEY_SEMICOLON, 0.9f),
+                    KbKey("'", K.KEY_APOSTROPHE, 0.9f),
+                    KbKey("↵", K.KEY_ENTER, 1.4f),
+                ),
+            // ⇧ z..m , . / ¥⇧
+            listOf(KbKey("⇧", 0, 1.4f, action = "shift")) +
+                kbLetters("zxcvbnm", K.KEY_Z) +
+                listOf(
+                    KbKey(",", K.KEY_COMMA, 0.9f),
+                    KbKey(".", K.KEY_DOT, 0.9f),
+                    KbKey("/", K.KEY_SLASH, 0.9f),
+                ),
+            // 修饰键行 + 两个展开按钮
+            listOf(
+                KbKey("CTRL", 0, 1.2f, action = "ctrl"),
+                KbKey("⊞", 0, 1.0f, action = "win"),
+                KbKey("ALT", 0, 1.1f, action = "alt"),
+                KbKey("空格", K.KEY_SPACE, 2.6f),
+                KbKey("ALT", 0, 1.1f, action = "alt"),
+                KbKey("CTRL", 0, 1.2f, action = "ctrl"),
+                KbKey("Ex", 0, 1.0f, action = "extra_nav"),
+                KbKey("Fn", 0, 1.0f, action = "extra_nav"),
+                KbKey("⌨", 0, 1.0f, action = "extra_sym"),
+            ),
+        )
+    }
+
+    // DroidVM 风格：功能页默认只显示导航两行，点 F1-12 才展开 F 键行
+    private var kbFuncExpanded = false
+    private val funcRows: List<List<KbKey>>
+        get() {
+            val K = KeyCodeMapper
+            val nav = listOf(
+                listOf(
+                    KbKey("ESC", K.KEY_ESC, 1.2f),
+                    KbKey("/", K.KEY_SLASH, 0.9f),
+                    KbKey("-", K.KEY_MINUS, 0.9f),
+                    KbKey("HOME", K.KEY_HOME, 1.3f),
+                    KbKey("↑", K.KEY_UP, 0.9f),
+                    KbKey("END", K.KEY_END, 1.3f),
+                    KbKey("PGUP", K.KEY_PAGEUP, 1.3f),
+                ),
+                listOf(
+                    KbKey("⌫", K.KEY_BACKSPACE, 1.2f),
+                    KbKey("DEL", K.KEY_DELETE, 1.1f),
+                    KbKey("INS", K.KEY_INSERT, 1.1f),
+                    KbKey("←", K.KEY_LEFT, 0.9f),
+                    KbKey("↓", K.KEY_DOWN, 0.9f),
+                    KbKey("→", K.KEY_RIGHT, 0.9f),
+                    KbKey("PGDN", K.KEY_PAGEDOWN, 1.3f),
+                ),
+            )
+            val fRows = listOf(
+                (1..6).map { KbKey("F$it", K.KEY_F1 + it - 1) } +
+                    listOf(KbKey("PRTSC", K.KEY_SYSRQ, 1.5f)),
+                (7..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) } +
+                    listOf(KbKey("PAUSE", K.KEY_PAUSE, 1.5f)),
+            )
+            val mods = listOf(
                 KbKey("Tab", K.KEY_TAB, 1.3f),
                 KbKey("Ctrl", 0, 1.2f, action = "ctrl"),
                 KbKey("Alt", 0, 1.1f, action = "alt"),
                 KbKey("⇧", 0, 1.1f, action = "shift"),
                 KbKey("⊞", 0, 1.0f, action = "win"),
-                KbKey("abc", 0, 1.5f, action = "page_letters"),
-            ),
-        )
-    }
+                KbKey(if (kbFuncExpanded) "收起" else "F1-12", 0, 1.5f, action = "func_toggle"),
+                KbKey("abc", 0, 1.3f, action = "page_letters"),
+            )
+            return if (kbFuncExpanded) nav + fRows + listOf(mods) else nav + listOf(mods)
+        }
 
     private fun currentRows(): List<List<KbKey>> = when (kbPage) {
         1 -> numPadRows
         3 -> funcRows
-        else -> letterRows
+        else -> when (kbExtraMode) {
+            1 -> navRows + letterRows
+            2 -> symRows + letterRows
+            else -> letterRows
+        }
     }
 
     private fun buildPanel(): LinearLayout = LinearLayout(this).apply {
@@ -2749,6 +2788,9 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                     rebuildKeyRows()
                 }
             }
+            "func_toggle" -> { kbFuncExpanded = !kbFuncExpanded; rebuildKeyRows() }
+            "extra_nav" -> { kbExtraMode = if (kbExtraMode == 1) 0 else 1; rebuildKeyRows() }
+            "extra_sym" -> { kbExtraMode = if (kbExtraMode == 2) 0 else 2; rebuildKeyRows() }
             "ctrl" -> { kbCtrlArmed = !kbCtrlArmed; rebuildKeyRows() }
             "alt" -> { kbAltArmed = !kbAltArmed; rebuildKeyRows() }
             "win" -> { kbWinArmed = !kbWinArmed; rebuildKeyRows() }
