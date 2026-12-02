@@ -1434,6 +1434,13 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         val sink = NativeInputBridge.sink(NativeInputBridge.CH_KEYBOARD)
         // v1.9.64：粘滞 Shift —— 字母页字母键在 Shift 待发状态下自动大写
         val needShift = k.shift || (kbShiftArmed && k.code in kbLetterCodes)
+        // DroidVM 风格粘滞：Ctrl/Alt/Win 待发时，本次按键前后各包一层按下/抬起
+        val ctrlArmed = kbCtrlArmed
+        val altArmed = kbAltArmed
+        val winArmed = kbWinArmed
+        if (ctrlArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTCTRL.toShort(), true)
+        if (altArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTALT.toShort(), true)
+        if (winArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTMETA.toShort(), true)
         if (needShift) {
             EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTSHIFT.toShort(), true)
         }
@@ -1443,10 +1450,15 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             if (needShift) {
                 EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTSHIFT.toShort(), false)
             }
+            if (winArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTMETA.toShort(), false)
+            if (altArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTALT.toShort(), false)
+            if (ctrlArmed) EvdevEncoder.sendKey(sink, KeyCodeMapper.KEY_LEFTCTRL.toShort(), false)
         }, 45)
         // 粘滞：发出一个字母后自动解除大写状态并刷新标签
-        if (needShift && !k.shift && k.code in kbLetterCodes) {
-            kbShiftArmed = false
+        val resetShift = needShift && !k.shift && k.code in kbLetterCodes
+        if (resetShift || ctrlArmed || altArmed || winArmed) {
+            if (resetShift) kbShiftArmed = false
+            kbCtrlArmed = false; kbAltArmed = false; kbWinArmed = false
             rebuildKeyRows()
         }
     }
@@ -1972,6 +1984,10 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
 
     // v1.9.64：字母页粘滞 Shift（手机输入法风格）。点 ⇧ 后下一个字母自动大写，发出后复位。
     private var kbShiftArmed = false
+    // DroidVM 风格：Ctrl/Alt/Win 粘滞（点一下待发，下一次按键自动带上并复位）
+    private var kbCtrlArmed = false
+    private var kbAltArmed = false
+    private var kbWinArmed = false
     // v1.9.65：Shift 锁定 —— 长按 ⇧ 让 Shift 持续按住（配合鼠标点电源→重启进 WinRE）。
     // 与粘滞互斥：锁定时 kbShiftArmed 恒为 false；锁定态下再短按 ⇧ 解除。
     private var kbShiftLocked = false
@@ -2116,10 +2132,10 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             // 第 5 行：修饰键 + 回到字母页
             listOf(
                 KbKey("Tab", K.KEY_TAB, 1.3f),
-                KbKey("Ctrl", K.KEY_LEFTCTRL, 1.2f),
-                KbKey("Alt", K.KEY_LEFTALT, 1.1f),
+                KbKey("Ctrl", 0, 1.2f, action = "ctrl"),
+                KbKey("Alt", 0, 1.1f, action = "alt"),
                 KbKey("⇧", 0, 1.1f, action = "shift"),
-                KbKey("⊞", K.KEY_LEFTMETA, 1.0f),
+                KbKey("⊞", 0, 1.0f, action = "win"),
                 KbKey("abc", 0, 1.5f, action = "page_letters"),
             ),
         )
@@ -2662,12 +2678,17 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 else -> k.label
             }
             val shiftActive = isShiftKey && (kbShiftArmed || kbShiftLocked)
+            // DroidVM 风格：Ctrl/Alt/Win 待发时也高亮，提示"下一次按键会带上"
+            val modActive = (k.action == "ctrl" && kbCtrlArmed) ||
+                (k.action == "alt" && kbAltArmed) ||
+                (k.action == "win" && kbWinArmed) ||
+                shiftActive
             text = if (isIcon) "" else shownLabel
-            setTextColor((if (isAction || shiftActive) KB_TEXT_ACCENT else KB_TEXT).toInt())
+            setTextColor((if (isAction || modActive) KB_TEXT_ACCENT else KB_TEXT).toInt())
             gravity = Gravity.CENTER
             textSize = if (shownLabel.length >= 3) 12f else 16f
             isAllCaps = false
-            background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, isAction || shiftActive)
+            background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, isAction || modActive)
             layoutParams = LinearLayout.LayoutParams(
                 0, (44 * resources.displayMetrics.density).roundToInt(), k.weight
             ).apply { setMargins((2 * resources.displayMetrics.density).roundToInt(), 0,
@@ -2728,6 +2749,9 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                     rebuildKeyRows()
                 }
             }
+            "ctrl" -> { kbCtrlArmed = !kbCtrlArmed; rebuildKeyRows() }
+            "alt" -> { kbAltArmed = !kbAltArmed; rebuildKeyRows() }
+            "win" -> { kbWinArmed = !kbWinArmed; rebuildKeyRows() }
         }
     }
 
