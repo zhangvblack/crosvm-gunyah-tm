@@ -2758,7 +2758,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             isAllCaps = false
             background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, isAction || modActive)
             layoutParams = LinearLayout.LayoutParams(
-                0, (44 * resources.displayMetrics.density).roundToInt(), k.weight
+                0, (34 * resources.displayMetrics.density).roundToInt(), k.weight
             ).apply { setMargins((2 * resources.displayMetrics.density).roundToInt(), 0,
                 (2 * resources.displayMetrics.density).roundToInt(), 0) }
             val isDelete = k.code == KeyCodeMapper.KEY_BACKSPACE
