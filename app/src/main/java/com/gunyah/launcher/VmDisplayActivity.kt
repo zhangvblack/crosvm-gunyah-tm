@@ -2048,27 +2048,10 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         )
     }
 
+    /** Ex 展开面板第 1 页：只放主键盘没有的键（F 键 / 导航 / 截屏） */
     private val navRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
         listOf(
-            listOf(
-                KbKey("ESC", K.KEY_ESC, 1.2f),
-                KbKey("/", K.KEY_SLASH, 0.9f),
-                KbKey("-", K.KEY_MINUS, 0.9f),
-                KbKey("HOME", K.KEY_HOME, 1.3f),
-                KbKey("↑", K.KEY_UP, 0.9f),
-                KbKey("END", K.KEY_END, 1.3f),
-                KbKey("PGUP", K.KEY_PAGEUP, 1.3f),
-            ),
-            listOf(
-                KbKey("⌫", K.KEY_BACKSPACE, 1.2f),
-                KbKey("DEL", K.KEY_DELETE, 1.1f),
-                KbKey("INS", K.KEY_INSERT, 1.1f),
-                KbKey("←", K.KEY_LEFT, 0.9f),
-                KbKey("↓", K.KEY_DOWN, 0.9f),
-                KbKey("→", K.KEY_RIGHT, 0.9f),
-                KbKey("PGDN", K.KEY_PAGEDOWN, 1.3f),
-            ),
             listOf(
                 KbKey("F1", K.KEY_F1), KbKey("F2", K.KEY_F2), KbKey("F3", K.KEY_F3),
                 KbKey("F4", K.KEY_F4), KbKey("F5", K.KEY_F5), KbKey("F6", K.KEY_F6),
@@ -2079,13 +2062,24 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("F10", K.KEY_F10), KbKey("F11", K.KEY_F11), KbKey("F12", K.KEY_F12),
                 KbKey("PAUSE", K.KEY_PAUSE, 1.5f),
             ),
+            listOf(
+                KbKey("INS", K.KEY_INSERT, 1.1f),
+                KbKey("HOME", K.KEY_HOME, 1.2f),
+                KbKey("END", K.KEY_END, 1.2f),
+                KbKey("PGUP", K.KEY_PAGEUP, 1.2f),
+                KbKey("PGDN", K.KEY_PAGEDOWN, 1.2f),
+                KbKey("DEL", K.KEY_DELETE, 1.1f),
+            ),
         )
     }
 
-    /** 主键页：完整 PC 布局（默认态，像系统键盘那样整齐）。 */
+    /** 主键页：如图布局 —— F1-F12 常驻顶行 + 数字/字母/底行。 */
     private val letterRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
         listOf(
+            // 顶行：ESC + F1-F12
+            listOf(KbKey("ESC", K.KEY_ESC, 1.2f)) +
+                (1..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) },
             // ` 1..0 - = ⌫
             listOf(KbKey("`", K.KEY_GRAVE, 0.9f)) +
                 kbLetters("1234567890", K.KEY_1) +
@@ -2102,15 +2096,14 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                     KbKey("]", K.KEY_RIGHTBRACE, 0.9f),
                     KbKey("\\", K.KEY_BACKSLASH, 0.9f),
                 ),
-            // Caps a..l ; ' ↵
-            listOf(KbKey("CAPS", K.KEY_CAPSLOCK, 1.5f)) +
-                kbLetters("asdfghjkl", K.KEY_A) +
+            // a..l ; ' ↵
+            kbLetters("asdfghjkl", K.KEY_A) +
                 listOf(
                     KbKey(";", K.KEY_SEMICOLON, 0.9f),
                     KbKey("'", K.KEY_APOSTROPHE, 0.9f),
                     KbKey("↵", K.KEY_ENTER, 1.4f),
                 ),
-            // ⇧ z..m , . / ¥⇧
+            // ⇧ z..m , . /
             listOf(KbKey("⇧", 0, 1.4f, action = "shift")) +
                 kbLetters("zxcvbnm", K.KEY_Z) +
                 listOf(
@@ -2118,17 +2111,18 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                     KbKey(".", K.KEY_DOT, 0.9f),
                     KbKey("/", K.KEY_SLASH, 0.9f),
                 ),
-            // 修饰键行 + 两个展开按钮
+            // 底行：修饰键 + Ex（只展开符号）+ 四个方向键
             listOf(
                 KbKey("CTRL", 0, 1.2f, action = "ctrl"),
                 KbKey("⊞", 0, 1.0f, action = "win"),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
-                KbKey("空格", K.KEY_SPACE, 2.6f),
+                KbKey("空格", K.KEY_SPACE, 1.6f),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
-                KbKey("CTRL", 0, 1.2f, action = "ctrl"),
-                KbKey("Ex", 0, 1.0f, action = "extra_nav"),
-                KbKey("Fn", 0, 1.0f, action = "extra_nav"),
-                KbKey("⌨", 0, 1.0f, action = "extra_sym"),
+                KbKey("Ex", 0, 1.1f, action = "extra_sym"),
+                KbKey("←", K.KEY_LEFT, 0.9f),
+                KbKey("↑", K.KEY_UP, 0.9f),
+                KbKey("↓", K.KEY_DOWN, 0.9f),
+                KbKey("→", K.KEY_RIGHT, 0.9f),
             ),
         )
     }
@@ -2180,8 +2174,8 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         1 -> numPadRows
         3 -> funcRows
         else -> when (kbExtraMode) {
-            1 -> navRows + letterRows
-            2 -> symRows + letterRows
+            1 -> symRows + letterRows   // 第 1 次：缺失符号（数字上那些）
+            2 -> navRows + letterRows   // 第 2 次：F 键 / 导航
             else -> letterRows
         }
     }
@@ -2789,8 +2783,11 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 }
             }
             "func_toggle" -> { kbFuncExpanded = !kbFuncExpanded; rebuildKeyRows() }
-            "extra_nav" -> { kbExtraMode = if (kbExtraMode == 1) 0 else 1; rebuildKeyRows() }
-            "extra_sym" -> { kbExtraMode = if (kbExtraMode == 2) 0 else 2; rebuildKeyRows() }
+            "extra_nav" -> {
+                kbExtraMode = if (kbExtraMode == 2) 0 else 2
+                rebuildKeyRows()
+            }
+            "extra_sym" -> { kbExtraMode = if (kbExtraMode == 1) 0 else 1; rebuildKeyRows() }
             "ctrl" -> { kbCtrlArmed = !kbCtrlArmed; rebuildKeyRows() }
             "alt" -> { kbAltArmed = !kbAltArmed; rebuildKeyRows() }
             "win" -> { kbWinArmed = !kbWinArmed; rebuildKeyRows() }
