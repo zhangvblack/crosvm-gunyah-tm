@@ -2128,7 +2128,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             // 底行：修饰键 + Ex（只展开符号）+ 四个方向键
             listOf(
                 KbKey("CTRL", 0, 1.2f, action = "ctrl"),
-                KbKey("⊞", 0, 1.0f, action = "win"),
+                KbKey("", 0, 1.0f, action = "win", icon = "win"),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
                 KbKey("空格", K.KEY_SPACE, 2.2f),
                 KbKey("Ex", 0, 1.1f, action = "extra_sym"),
@@ -2210,7 +2210,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("Ctrl", 0, 1.2f, action = "ctrl"),
                 KbKey("Alt", 0, 1.1f, action = "alt"),
                 KbKey("⇧", 0, 1.1f, action = "shift"),
-                KbKey("⊞", 0, 1.0f, action = "win"),
+                KbKey("", 0, 1.0f, action = "win", icon = "win"),
                 KbKey(if (kbFuncExpanded) "收起" else "F1-12", 0, 1.5f, action = "func_toggle"),
                 KbKey("abc", 0, 1.3f, action = "page_letters"),
             )
