@@ -2314,6 +2314,10 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             val d = resources.displayMetrics.density
+            // 底行含两行高的方向键块时，左侧普通键垂直居中，视觉上更整齐
+            if (keys.any { it.action == "arrows_block" }) {
+                gravity = Gravity.CENTER_VERTICAL
+            }
             keys.forEach { k ->
                 if (k.action == "arrows_block") {
                     // 真键盘式十字方向键：上 ↑，下 ← ↓ →，共两行高
