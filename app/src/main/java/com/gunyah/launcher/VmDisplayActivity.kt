@@ -2087,28 +2087,35 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
     private val funcRows: List<List<KbKey>> by lazy {
         val K = KeyCodeMapper
         listOf(
-            (1..6).map { KbKey("F$it", K.KEY_F1 + it - 1) },
-            (7..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) },
-            // DroidVM 风格：导航键一行
+            // 第 1 行：ESC / - HOME ↑ END PGUP（对齐 DroidVM）
             listOf(
-                KbKey("Home", K.KEY_HOME, 1.3f),
-                KbKey("↑", K.KEY_UP, 1.0f),
-                KbKey("End", K.KEY_END, 1.3f),
-                KbKey("PgUp", K.KEY_PAGEUP, 1.3f),
-                KbKey("Ins", K.KEY_INSERT, 1.1f),
-                KbKey("Del", K.KEY_DELETE, 1.1f),
+                KbKey("ESC", K.KEY_ESC, 1.2f),
+                KbKey("/", K.KEY_SLASH, 0.9f),
+                KbKey("-", K.KEY_MINUS, 0.9f),
+                KbKey("HOME", K.KEY_HOME, 1.3f),
+                KbKey("↑", K.KEY_UP, 0.9f),
+                KbKey("END", K.KEY_END, 1.3f),
+                KbKey("PGUP", K.KEY_PAGEUP, 1.3f),
             ),
+            // 第 2 行：⌫ DEL INS ← ↓ → PGDN
             listOf(
-                KbKey("←", K.KEY_LEFT, 1.0f),
-                KbKey("↓", K.KEY_DOWN, 1.0f),
-                KbKey("→", K.KEY_RIGHT, 1.0f),
-                KbKey("PgDn", K.KEY_PAGEDOWN, 1.3f),
-                KbKey("PrtSc", K.KEY_SYSRQ, 1.5f),
-                KbKey("Pause", K.KEY_PAUSE, 1.5f),
+                KbKey("⌫", K.KEY_BACKSPACE, 1.2f),
+                KbKey("DEL", K.KEY_DELETE, 1.1f),
+                KbKey("INS", K.KEY_INSERT, 1.1f),
+                KbKey("←", K.KEY_LEFT, 0.9f),
+                KbKey("↓", K.KEY_DOWN, 0.9f),
+                KbKey("→", K.KEY_RIGHT, 0.9f),
+                KbKey("PGDN", K.KEY_PAGEDOWN, 1.3f),
             ),
+            // 第 3 行：F1-F6 + PRTSC
+            (1..6).map { KbKey("F$it", K.KEY_F1 + it - 1) } +
+                listOf(KbKey("PRTSC", K.KEY_SYSRQ, 1.5f)),
+            // 第 4 行：F7-F12 + PAUSE + 回字母页
+            (7..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) } +
+                listOf(KbKey("PAUSE", K.KEY_PAUSE, 1.5f)),
+            // 第 5 行：修饰键 + 回到字母页
             listOf(
                 KbKey("Tab", K.KEY_TAB, 1.3f),
-                KbKey("Esc", K.KEY_ESC, 1.2f),
                 KbKey("Ctrl", K.KEY_LEFTCTRL, 1.2f),
                 KbKey("Alt", K.KEY_LEFTALT, 1.1f),
                 KbKey("⇧", 0, 1.1f, action = "shift"),
