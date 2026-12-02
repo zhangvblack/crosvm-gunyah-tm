@@ -2096,11 +2096,12 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                     KbKey("]", K.KEY_RIGHTBRACE, 0.9f),
                     KbKey("\\", K.KEY_BACKSLASH, 0.9f),
                 ),
-            // a..l ; ' ↵
-            kbLetters("asdfghjkl", K.KEY_A) +
+            // 第 4 行：左侧留出与 Tab 等宽的空位，让 a 对齐 q，右侧 ↵ 对齐 Backspace
+            listOf(KbKey("CAPS", K.KEY_CAPSLOCK, 1.5f)) +
+                kbLetters("asdfghjkl", K.KEY_A) +
                 listOf(
-                    KbKey(";", K.KEY_SEMICOLON, 0.9f),
-                    KbKey("'", K.KEY_APOSTROPHE, 0.9f),
+                    KbKey(";", K.KEY_SEMICOLON, 1.0f),
+                    KbKey("'", K.KEY_APOSTROPHE, 1.0f),
                     KbKey("↵", K.KEY_ENTER, 1.4f),
                 ),
             // ⇧ z..m , . /
@@ -2116,12 +2117,9 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("CTRL", 0, 1.2f, action = "ctrl"),
                 KbKey("⊞", 0, 1.0f, action = "win"),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
-                KbKey("空格", K.KEY_SPACE, 2.0f),
+                KbKey("空格", K.KEY_SPACE, 2.4f),
                 KbKey("Ex", 0, 1.1f, action = "extra_sym"),
-                KbKey("←", K.KEY_LEFT, 0.9f),
-                KbKey("↑", K.KEY_UP, 0.9f),
-                KbKey("↓", K.KEY_DOWN, 0.9f),
-                KbKey("→", K.KEY_RIGHT, 0.9f),
+                KbKey("", 0, 2.4f, action = "arrows_block"),
             ),
         )
     }
@@ -2315,7 +2313,42 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            keys.forEach { k -> addView(keyButton(k)) }
+            val d = resources.displayMetrics.density
+            keys.forEach { k ->
+                if (k.action == "arrows_block") {
+                    // 真键盘式十字方向键：上 ↑，下 ← ↓ →，共两行高
+                    val block = LinearLayout(this@VmDisplayActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            0, (68 * d).roundToInt(), k.weight
+                        ).apply { setMargins((2 * d).roundToInt(), 0, (2 * d).roundToInt(), 0) }
+                    }
+                    fun filler(): TextView = TextView(this@VmDisplayActivity).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, (34 * d).roundToInt(), 1f)
+                    }
+                    val top = LinearLayout(this@VmDisplayActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, (34 * d).roundToInt())
+                    }
+                    top.addView(filler())
+                    top.addView(keyButton(KbKey("↑", KeyCodeMapper.KEY_UP, 1f)))
+                    top.addView(filler())
+                    val bottom = LinearLayout(this@VmDisplayActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, (34 * d).roundToInt())
+                    }
+                    bottom.addView(keyButton(KbKey("←", KeyCodeMapper.KEY_LEFT, 1f)))
+                    bottom.addView(keyButton(KbKey("↓", KeyCodeMapper.KEY_DOWN, 1f)))
+                    bottom.addView(keyButton(KbKey("→", KeyCodeMapper.KEY_RIGHT, 1f)))
+                    block.addView(top)
+                    block.addView(bottom)
+                    addView(block)
+                } else {
+                    addView(keyButton(k))
+                }
+            }
         }
 
     /**
@@ -2753,7 +2786,13 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             text = if (isIcon) "" else shownLabel
             setTextColor((if (isAction || modActive) KB_TEXT_ACCENT else KB_TEXT).toInt())
             gravity = Gravity.CENTER
-            textSize = if (shownLabel.length >= 3) 12f else 16f
+            // F1-F9 与 F10-F12 统一字号（否则 3 字符的 F10-12 会明显小一号）
+            val isFnKey = shownLabel.length in 2..3 && shownLabel[0] == 'F' && shownLabel.drop(1).all { it.isDigit() }
+            textSize = when {
+                isFnKey -> 12f
+                shownLabel.length >= 3 -> 12f
+                else -> 16f
+            }
             isAllCaps = false
             background = if (isIcon) iconKeyBg(false, k.icon!!) else keyBg(false, isAction || modActive)
             layoutParams = LinearLayout.LayoutParams(
