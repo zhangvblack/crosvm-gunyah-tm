@@ -2127,6 +2127,41 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
         )
     }
 
+    private val numPadRows: List<List<KbKey>> by lazy {
+        val K = KeyCodeMapper
+        listOf(
+            kbLetters("1234567890", K.KEY_1),
+            listOf(
+                KbKey("-", K.KEY_MINUS), KbKey("=", K.KEY_EQUAL),
+                KbKey("[", K.KEY_LEFTBRACE), KbKey("]", K.KEY_RIGHTBRACE),
+                KbKey("\\", K.KEY_BACKSLASH), KbKey(";", K.KEY_SEMICOLON),
+                KbKey("'", K.KEY_APOSTROPHE), KbKey(",", K.KEY_COMMA),
+                KbKey(".", K.KEY_DOT), KbKey("/", K.KEY_SLASH),
+            ),
+            listOf(
+                KbKey("`", K.KEY_GRAVE, shift = true), KbKey("~", K.KEY_GRAVE),
+                KbKey("!", K.KEY_1, shift = true), KbKey("@", K.KEY_2, shift = true),
+                KbKey("#", K.KEY_3, shift = true), KbKey("$", K.KEY_4, shift = true),
+                KbKey("%", K.KEY_5, shift = true), KbKey("^", K.KEY_6, shift = true),
+                KbKey("⌫", K.KEY_BACKSPACE, 1.4f),
+            ),
+            listOf(
+                KbKey("&", K.KEY_7, shift = true), KbKey("*", K.KEY_8, shift = true),
+                KbKey("(", K.KEY_9, shift = true), KbKey(")", K.KEY_0, shift = true),
+                KbKey("_", K.KEY_MINUS, shift = true), KbKey("+", K.KEY_EQUAL, shift = true),
+                KbKey("{", K.KEY_LEFTBRACE, shift = true), KbKey("}", K.KEY_RIGHTBRACE, shift = true),
+                KbKey("|", K.KEY_BACKSLASH, shift = true),
+            ),
+            listOf(
+                KbKey("abc", 0, 1.6f, action = "page_letters"),
+                KbKey("Ctrl", K.KEY_LEFTCTRL, 1.2f),
+                KbKey("Alt", K.KEY_LEFTALT, 1.1f),
+                KbKey("空格", K.KEY_SPACE, 3f),
+                KbKey("↵", K.KEY_ENTER, 1.4f),
+            ),
+        )
+    }
+
     // DroidVM 风格：功能页默认只显示导航两行，点 F1-12 才展开 F 键行
     private var kbFuncExpanded = false
     private val funcRows: List<List<KbKey>>
