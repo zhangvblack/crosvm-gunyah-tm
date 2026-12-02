@@ -2081,11 +2081,11 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
             listOf(KbKey("ESC", K.KEY_ESC, 1.2f)) +
                 (1..12).map { KbKey("F$it", if (it <= 10) K.KEY_F1 + it - 1 else if (it == 11) K.KEY_F11 else K.KEY_F12) },
             // ` 1..0 - = ⌫
-            listOf(KbKey("`", K.KEY_GRAVE, 0.9f)) +
+            listOf(KbKey("`", K.KEY_GRAVE, 1.0f)) +
                 kbLetters("1234567890", K.KEY_1) +
                 listOf(
-                    KbKey("-", K.KEY_MINUS, 0.9f),
-                    KbKey("=", K.KEY_EQUAL, 0.9f),
+                    KbKey("-", K.KEY_MINUS, 1.0f),
+                    KbKey("=", K.KEY_EQUAL, 1.0f),
                     KbKey("⌫", K.KEY_BACKSPACE, 1.3f),
                 ),
             // Tab q..p [ ] \
@@ -2116,8 +2116,7 @@ class VmDisplayActivity : BaseActivity(), SurfaceHolder.Callback {
                 KbKey("CTRL", 0, 1.2f, action = "ctrl"),
                 KbKey("⊞", 0, 1.0f, action = "win"),
                 KbKey("ALT", 0, 1.1f, action = "alt"),
-                KbKey("空格", K.KEY_SPACE, 1.6f),
-                KbKey("ALT", 0, 1.1f, action = "alt"),
+                KbKey("空格", K.KEY_SPACE, 2.0f),
                 KbKey("Ex", 0, 1.1f, action = "extra_sym"),
                 KbKey("←", K.KEY_LEFT, 0.9f),
                 KbKey("↑", K.KEY_UP, 0.9f),
